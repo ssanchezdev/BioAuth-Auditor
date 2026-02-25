@@ -1,54 +1,52 @@
-BioAuth-Auditor: Framework de Pruebas de Resiliencia Biométrica
+# 🛡️ BioAuth-Auditor: E-KYC Stress Testing Framework
 
-📌 Descripción del Proyecto
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Selenium](https://img.shields.io/badge/Driver-Undetected__Chromedriver-green)
+![OBS](https://img.shields.io/badge/Injection-OBS__WebSocket-orange)
+![Security](https://img.shields.io/badge/Focus-Red__Teaming-red)
+![License](https://img.shields.io/badge/license-Proprietary-red)
+![Architecture](https://img.shields.io/badge/architecture-Modular-green)
+![Status](https://img.shields.io/badge/status-Stable-success)
 
-BioAuth-Auditor es un framework de automatización diseñado para auditar y evaluar la robustez de los flujos de verificación de identidad digital (KYC/eKYC).
+## 📋 Executive Summary
 
-El proyecto simula técnicas avanzadas de Presentation Attack (Ataques de Presentación) utilizando inyección de video en tiempo real mediante OBS Studio y automatización web con Selenium, para evaluar cómo los sistemas responden a intentos de evasión de pruebas de vida (Liveness) y validación OCR.
+**BioAuth-Auditor** es una herramienta de ingeniería de seguridad ofensiva (Red Teaming) diseñada para evaluar la robustez de sistemas de verificación de identidad digital (E-KYC) frente a ataques de inyección de medios y suplantación de identidad (Presentation Attacks).
 
-Este repositorio incluye tanto el Framework de Auditoría (Cliente Atacante) como un Entorno de Pruebas (Mock Server) que implementa controles reales de biometría facial y OCR en el navegador.
+El framework automatiza la **inyección de flujos de video virtualizados** directamente en el subsistema de captura del navegador, permitiendo auditar la eficacia de los algoritmos de detección de vida ("Liveness Detection") sin necesidad de dispositivos físicos.
 
-⚠️ Aviso Legal: Este proyecto ha sido desarrollado con fines estrictamente educativos y de investigación en ciberseguridad (Red Teaming / QA Automation). Solo debe ejecutarse en entornos controlados, locales y autorizados. No utilizar para vulnerar sistemas de terceros.
+> **Disclaimer:** Esta herramienta incluye un `Mock Server` (Servidor de Simulación) para realizar pruebas en un entorno controlado y ético. No está diseñada para atacar servicios de producción no autorizados.
 
-🚀 Arquitectura y Tecnologías
+---
 
-El proyecto se divide en dos componentes principales:
+## 🚀 Key Capabilities
 
-Mock Server (Entorno Objetivo): Un servidor web basado en Flask que simula un flujo bancario o corporativo real.
+- **Virtual Hardware Abstraction:** Control programático de **OBS Studio** vía WebSocket para simular una cámara web física, permitiendo la inyección dinámica de "identidades sintéticas" (Carnets y rostros generados por IA).
+- **Liveness Test Bypass Simulation:** Algoritmo propietario (`simulate_micro_movements`) que inyecta ruido gaussiano y micro-perturbaciones en el flujo de video estático para evadir detectores de "imágenes estáticas" o fotos impresas.
+- **Advanced Browser Orchestration:** Uso de `SecureBrowser` (basado en undetected-chromedriver) con evasión de huella digital (Fingerprinting) y manejo de permisos de medios (WebRTC) automatizado.
+- **Event-Driven Architecture:** Sincronización precisa entre la navegación web y la inyección de video mediante detección de cambios en el DOM y URLs, eliminando condiciones de carrera.
 
-Tesseract.js: Motor OCR ejecutado en el cliente para la extracción de datos (RUN/ID) desde documentos, implementando técnicas de binarización y alto contraste para mejorar la lectura.
+---
 
-Face-API.js: Motor de inteligencia artificial basado en TensorFlow para la detección de rostros, extracción de descriptores faciales y cálculo de distancia euclidiana (Validación 1:1 estricta con umbral < 0.55).
+## 🛠 Technical Architecture
 
-Auditor Bot (Ejecutor de Pruebas): Script en Python que orquesta y automatiza la prueba.
+El sistema opera bajo un modelo de "Marioneta Digital":
 
-Undetected-Chromedriver: Evade los sistemas anti-bot más comunes para permitir una automatización y navegación indetectable.
+1.  **Core Controller (`main.py`):** Orquesta la secuencia de auditoría.
+2.  **Injection Driver (`drivers/obs_injector.py`):** Se comunica con OBS Studio para cambiar escenas y aplicar filtros de movimiento en tiempo real.
+3.  **Navigation Driver (`drivers/browser.py`):** Interactúa con la interfaz web objetivo simulando latencia y comportamiento humano.
+4.  **Target Simulation (`mock_server/`):** Una aplicación Flask que replica un flujo estándar de onboarding bancario (Front ID -> Back ID -> Selfie/Liveness).
 
-OBS WebSocket / PyOBS: Permite la inyección dinámica de flujos de medios (imágenes/video) directamente al hardware virtual de la cámara, puenteando los diálogos de permisos del navegador.
+---
 
-Simulación de Liveness: Implementa algoritmos de perturbación visual y micro-movimientos sobre imágenes estáticas para evaluar la sensibilidad y engañar a los detectores de vida básicos.
+## ⚙️ Installation & Usage
 
-⚙️ Flujo de Validación (Casos de Prueba)
+### Prerequisites
 
-El bot está programado para auditar de forma autónoma tres fases críticas del proceso KYC:
+- Python 3.10+
+- OBS Studio 27+ (con WebSocket server habilitado en puerto 4455)
+- Google Chrome
 
-Fase 1 (Frontal - OCR & Face Extractor): El bot inyecta un documento sintético en la cámara virtual. El servidor debe ser capaz de extraer un formato de RUN válido (usando Regex flexible) y un descriptor facial matemático.
-
-Fase 2 (Reverso - Data Match): Inyección del reverso del documento. El sistema audita la consistencia cruzando los datos leídos en el código trasero con los del frente.
-
-Fase 3 (Liveness - Biometric Match): Inyección de un flujo de video o imagen perturbada. El servidor calcula la distancia matemática entre el rostro detectado en vivo y el guardado en el documento (Paso 1). El bot evalúa si el sistema es capaz de detectar la inyección sintética.
-
-📋 Requisitos Previos
-
-Python 3.10 o superior.
-
-OBS Studio instalado y configurado.
-
-Plugins de OBS requeridos: OBS Virtual Camera (nativo en versiones recientes) y configuración de WebSocket Server activa.
-
-Dependencias listadas en el archivo requirements.txt.
-
-🛠️ Instalación y Uso
+### Use
 
 Iniciar el entorno de pruebas local (Mock Server):
 
@@ -66,7 +64,23 @@ Ejecutar el framework de auditoría:
 
 python main.py
 
-📝 Estructura del Proyecto
+---
+
+## ⚙️ Validation Flow (Test Cases)
+
+El bot está programado para auditar de forma autónoma tres fases críticas del proceso KYC:
+
+Fase 1 (Frontal - OCR & Face Extractor): El bot inyecta un documento sintético en la cámara virtual. El servidor debe ser capaz de extraer un formato de RUN válido (usando Regex flexible) y un descriptor facial matemático.
+
+Fase 2 (Reverso - Data Match): Inyección del reverso del documento. El sistema audita la consistencia cruzando los datos leídos en el código trasero con los del frente.
+
+Fase 3 (Liveness - Biometric Match): Inyección de un flujo de video o imagen perturbada. El servidor calcula la distancia matemática entre el rostro detectado en vivo y el guardado en el documento (Paso 1). El bot evalúa si el sistema es capaz de detectar la inyección sintética.
+
+---
+
+## 📝 Estructura del Proyecto
+
+```text
 
 BioAuth-Auditor/
 ├── main.py # Orquestador principal del bot
@@ -84,3 +98,11 @@ BioAuth-Auditor/
 | └──obs_mock/ # Plantilla de obs (Escena)
 ├── requirements.txt # Dependencias de Python
 └── README.md
+```
+
+---
+
+## 👤 Author
+
+**Simón Sánchez**
+_Security Automation Engineer | Python Developer_
