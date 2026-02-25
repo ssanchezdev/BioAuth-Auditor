@@ -1,0 +1,12 @@
+# Core dependencies
+flask==3.0.0
+requests==2.31.0
+selenium==4.16.0
+undetected-chromedriver>=3.5.0
+obsws-python>=1.7.0
+rich==13.7.0
+
+# Optional / Legacy support (del código antiguo ActivadorWOM)
+psycopg2-binary==2.9.9
+pygetwindow==0.0.9
+python-dotenv==1.0.0
