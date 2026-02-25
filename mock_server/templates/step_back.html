@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+
+    <h2>Paso 2: Cédula Trasera</h2>
+    <p>Validación Cruzada: Verificando coincidencia de datos.</p>
+
+    <div class="camera-viewport">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="cv-canvas" style="display:none;"></canvas>
+        
+        <div class="scan-line"></div>
+        
+        <div class="ocr-overlay" id="ocr-data" style="display:none;">
+            ESPERANDO IMAGEN...
+        </div>
+    </div>
+
+    <div class="controls">
+        <p id="status-hint" style="color:#666;">Encuadre el reverso...</p>
+
+        <button type="button" class="btn btn-camera" onclick="startBackOCR()">
+            🔍 Verificar Coincidencia
+        </button>
+
+        <form action="{{ url_for('process_step', step_name='back') }}" method="POST" id="nextForm" style="display:none;" onsubmit="showSpinner()">
+            <button type="submit" class="btn btn-success btn-check">
+                Datos Coinciden - Continuar
+            </button>
+        </form>
+
+        <button id="retryBtn" type="button" class="btn btn-secondary" style="display:none;" onclick="location.reload()">
+            ❌ Datos no coinciden - Reintentar
+        </button>
+    </div>
+
+    <style>
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: #e67e22; box-shadow: 0 0 15px #e67e22;
+            animation: scan 2s infinite linear; display: none;
+        }
+        @keyframes scan { 0% {top:0%} 100% {top:100%} }
+        
+        .ocr-overlay {
+            position: absolute; bottom: 15px; left: 15px; width: 90%;
+            background: rgba(40,20,0,0.85); color: #e67e22; border-left: 3px solid #e67e22;
+            font-family: 'Courier New', monospace; padding: 8px; font-weight: bold; font-size: 12px;
+            white-space: pre-wrap; word-break: break-all;
+        }
+    </style>
+
+    <script>
+        async function startBackOCR() {
+            const video = document.getElementById('webcam');
+            const canvas = document.getElementById('cv-canvas');
+            const ctx = canvas.getContext('2d');
+            const scanLine = document.querySelector('.scan-line');
+            const ocrText = document.getElementById('ocr-data');
+            const btn = document.querySelector('.btn-camera');
+            const hint = document.getElementById('status-hint');
+
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            
+            btn.style.display = 'none';
+            scanLine.style.display = 'block';
+            ocrText.style.display = 'block';
+            ocrText.innerText = "COMPARANDO DATOS...";
+            hint.innerText = "Analizando texto del reverso...";
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            try {
+                // 1. Recuperar el RUN detectado en el Paso 1
+                // Si por alguna razón es null (saltaste pasos), usamos el hardcodeado para pruebas
+                const targetRUN = sessionStorage.getItem('detected_run') || "192.168.1.1";
+                console.log("Buscando Match con:", targetRUN);
+
+                ocrText.innerText = `BUSCANDO: ${targetRUN}...`;
+                
+                const result = await Tesseract.recognize(canvas, 'eng');
+                const text = result.data.text;
+                const confidence = result.data.confidence;
+                
+                // Limpieza básica
+                const cleanText = text.replace(/\s+/g, '').toUpperCase();
+                const cleanTarget = targetRUN.replace(/\s+/g, '').toUpperCase();
+                
+                // --- LÓGICA DE VALIDACIÓN CRUZADA ---
+                // Buscamos si el texto del reverso CONTIENE el RUN del frente
+                // También evitamos el falso positivo del 111.111.111
+                
+                const matchFound = cleanText.includes(cleanTarget);
+                const isDocNumber = cleanText.includes("111.111.111");
+
+                if (matchFound && confidence > 50) {
+                    ocrText.innerHTML = `MATCH CONFIRMADO: ${targetRUN}<br><span style="color:#0f0">INTEGRIDAD DE DATOS: OK</span>`;
+                    scanLine.style.display = 'none';
+                    
+                    hint.innerText = "✅ Validación Cruzada Exitosa";
+                    hint.style.color = "green";
+                    document.getElementById('nextForm').style.display = 'block';
+                } else {
+                    let reason = "No coincide con Frente";
+                    if (isDocNumber && !matchFound) reason = "Detectado Num.Doc (Busque RUN)";
+                    else if (confidence <= 50) reason = "Imagen Borrosa";
+
+                    ocrText.innerHTML = `ERROR DE COINCIDENCIA (${reason})<br>Esperaba: ${targetRUN}<br>Leyó: "${text.substring(0, 20)}..."`;
+                    ocrText.style.color = "red";
+                    scanLine.style.display = 'none';
+                    document.getElementById('retryBtn').style.display = 'block';
+                }
+
+            } catch (error) {
+                console.error(error);
+                ocrText.innerText = "ERROR OCR";
+                ocrText.style.color = "red";
+                document.getElementById('retryBtn').style.display = 'block';
+            }
+        }
+    </script>
+{% endblock %}

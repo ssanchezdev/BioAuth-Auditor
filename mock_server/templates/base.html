@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-KYC Simulation Target</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div id="spinner" class="spinner-overlay" style="display:none;">
+        <div class="spinner"></div>
+        <p>Procesando validación...</p>
+    </div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">🛡️ SecureID <span class="badge">TEST ENV</span></div>
+        </header>
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

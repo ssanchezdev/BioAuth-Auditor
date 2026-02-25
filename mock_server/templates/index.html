@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h1>Verificación de Identidad</h1>
+    <p>Este es un entorno de prueba para auditoría de seguridad.</p>
+    
+    <div class="terms-box">
+        <label>
+            <input type="checkbox" class="form-check-input" id="termsCheck">
+            Acepto ser auditado por el sistema BioAuth.
+        </label>
+    </div>
+
+    <form action="{{ url_for('start_validation') }}" method="POST" onsubmit="showSpinner()">
+        <button type="submit" class="btn btn-primary btn-check control" disabled id="startBtn">
+            Iniciar verificación
+        </button>
+    </form>
+
+    <script>
+        document.getElementById('termsCheck').addEventListener('change', function() {
+            document.getElementById('startBtn').disabled = !this.checked;
+        });
+    </script>
+{% endblock %}

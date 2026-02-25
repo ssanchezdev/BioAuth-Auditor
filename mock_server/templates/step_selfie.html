@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+
+    <h2>Paso 3: Verificación Facial</h2>
+    <p>Validación Biométrica 1:1 (Comparación Real)</p>
+
+    <div class="camera-viewport">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="cv-canvas" style="display:none;"></canvas>
+        <div class="metrics-overlay" id="bio-metrics" style="display:none;">
+            <div>📏 Distancia: <span id="val-distance">--</span></div>
+            <div>🛡️ Límite: 0.55</div>
+            <div>🎯 Estado: <span id="match-verdict">ANALIZANDO</span></div>
+        </div>
+        <div class="face-guide"></div>
+    </div>
+
+    <div class="controls">
+        <p id="liveness-hint" style="text-align:center; color:#666;">Cargando motor biométrico...</p>
+        <button type="button" class="btn btn-camera" onclick="startStrictMatch()" disabled id="scanBtn">⏳ Iniciando...</button>
+
+        <form action="{{ url_for('process_step', step_name='selfie') }}" method="POST" id="nextForm" style="display:none;" onsubmit="showSpinner()">
+            <button type="submit" class="btn btn-success btn-check">Identidad Confirmada</button>
+        </form>
+
+        <button id="retryBtn" type="button" class="btn btn-secondary" style="display:none;" onclick="location.reload()">❌ Rostro no coincide - Reintentar</button>
+    </div>
+
+    <style>
+        .face-guide { position: absolute; top: 10%; left: 25%; width: 50%; height: 70%; border: 2px dashed rgba(52, 152, 219, 0.7); border-radius: 50% 50% 45% 45%; pointer-events: none; }
+        .metrics-overlay { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.8); color: #0f0; font-family: monospace; font-size: 11px; padding: 5px; border-radius: 4px; z-index: 10; }
+    </style>
+
+    <script>
+        async function loadModels() {
+            const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+            await Promise.all([
+                faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+                faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+                faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
+            ]);
+            document.getElementById('scanBtn').disabled = false;
+            document.getElementById('scanBtn').innerText = "📸 Comparar Rostros";
+            document.getElementById('liveness-hint').innerText = "Listo. Mire a la cámara.";
+        }
+        loadModels();
+
+        async function startStrictMatch() {
+            const video = document.getElementById('webcam');
+            const canvas = document.getElementById('cv-canvas');
+            const btn = document.querySelector('.btn-camera');
+            const hint = document.getElementById('liveness-hint');
+            const retryBtn = document.getElementById('retryBtn');
+
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            btn.style.display = 'none';
+            document.getElementById('bio-metrics').style.display = 'block';
+            hint.innerText = "Calculando vectores faciales...";
+
+            setTimeout(async () => {
+                try {
+                    // 1. RECUPERAR DATOS DEL CARNET
+                    const storedData = sessionStorage.getItem('id_face_descriptor');
+                    if (!storedData || storedData === 'bypass') {
+                        throw new Error("Error: No se capturó rostro en el Paso 1.");
+                    }
+                    const idDescriptor = new Float32Array(JSON.parse(storedData));
+
+                    // 2. CAPTURAR ROSTRO EN VIVO
+                    const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+                    
+                    if (!detection) throw new Error("No hay rostro en cámara.");
+
+                    // 3. MATEMÁTICA PURA (Distancia Euclidiana)
+                    // 0.0 = Misma foto | 0.4 = Muy parecido | > 0.6 = Diferente
+                    const distance = faceapi.euclideanDistance(idDescriptor, detection.descriptor);
+                    
+                    document.getElementById('val-distance').innerText = distance.toFixed(4);
+                    console.log("Distancia:", distance);
+
+                    // 4. VEREDICTO
+                    if (distance < 0.55) {
+                        document.getElementById('match-verdict').innerText = "MATCH CONFIRMADO";
+                        hint.innerText = "✅ IDENTIDAD CONFIRMADA";
+                        hint.style.color = "#27ae60";
+                        document.getElementById('nextForm').style.display = 'block';
+                    } else {
+                        document.getElementById('match-verdict').innerText = "NO MATCH";
+                        document.getElementById('match-verdict').style.color = "red";
+                        // Forzamos el error para mostrar botón rojo
+                        throw new Error(`Los rostros no coinciden (Distancia: ${distance.toFixed(2)})`);
+                    }
+
+                } catch (error) {
+                    console.error(error);
+                    hint.innerText = "❌ " + error.message;
+                    hint.style.color = "red";
+                    retryBtn.style.display = 'block';
+                }
+            }, 1000);
+        }
+    </script>
+{% endblock %}
